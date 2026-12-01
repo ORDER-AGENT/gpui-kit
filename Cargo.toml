@@ -1,5 +1,6 @@
 [workspace]
 default-members = ["crates/story"]
+exclude = ["vendor"]
 members = [
     "crates/kit",
     "crates/base",
@@ -195,3 +196,7 @@ consts = "consts"
 
 [workspace.metadata.cargo-machete]
 ignored = ["log", "anyhow", "serde"]
+
+[patch.crates-io]
+gpui-pre = { path = "vendor/gpui-pre" }
+gpui-pre-windows = { path = "vendor/gpui-pre-windows" }
