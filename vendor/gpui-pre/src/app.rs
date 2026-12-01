@@ -4,9 +4,10 @@ use std::{
     cell::{Cell, Ref, RefCell, RefMut},
     ffi::OsString,
     marker::PhantomData,
-    mem::{self, DropGuard},
+    mem::{self, ManuallyDrop},
     ops::{Deref, DerefMut},
     path::{Path, PathBuf},
+    ptr,
     rc::{Rc, Weak},
     sync::Arc,
     time::Duration,
@@ -3789,6 +3790,36 @@ impl HttpClient for NullHttpClient {
     }
 }
 
+/// A simple replacement for the unstable `std::mem::DropGuard`.
+struct DropGuard<T, F: FnOnce(T)>(ManuallyDrop<T>, F);
+
+impl<T, F: FnOnce(T)> DropGuard<T, F> {
+    fn new(value: T, drop_fn: F) -> Self {
+        DropGuard(ManuallyDrop::new(value), drop_fn)
+    }
+}
+
+impl<T, F: FnOnce(T)> Drop for DropGuard<T, F> {
+    fn drop(&mut self) {
+        let value = unsafe { ManuallyDrop::take(&mut self.0) };
+        let drop_fn = unsafe { ptr::read(&self.1) };
+        drop_fn(value);
+    }
+}
+
+impl<T, F: FnOnce(T)> std::ops::Deref for DropGuard<T, F> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        &self.0
+    }
+}
+
+impl<T, F: FnOnce(T)> std::ops::DerefMut for DropGuard<T, F> {
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.0
+    }
+}
+
 /// A mutable reference to an entity owned by GPUI
 pub struct GpuiBorrow<'a, T> {
     guard: DropGuard<(Lease<T>, &'a mut App), fn((Lease<T>, &'a mut App))>,
@@ -3810,13 +3841,13 @@ impl<'a, T: 'static> GpuiBorrow<'a, T> {
 
 impl<'a, T: 'static> std::borrow::Borrow<T> for GpuiBorrow<'a, T> {
     fn borrow(&self) -> &T {
-        &self.guard.0
+        &(*self.guard).0
     }
 }
 
 impl<'a, T: 'static> std::borrow::BorrowMut<T> for GpuiBorrow<'a, T> {
     fn borrow_mut(&mut self) -> &mut T {
-        &mut self.guard.0
+        &mut (*self.guard).0
     }
 }
 
@@ -3824,13 +3855,13 @@ impl<'a, T: 'static> std::ops::Deref for GpuiBorrow<'a, T> {
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
-        &self.guard.0
+        &(*self.guard).0
     }
 }
 
 impl<'a, T: 'static> std::ops::DerefMut for GpuiBorrow<'a, T> {
     fn deref_mut(&mut self) -> &mut T {
-        &mut self.guard.0
+        &mut (*self.guard).0
     }
 }
 
