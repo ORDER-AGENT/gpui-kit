@@ -3252,6 +3252,18 @@ impl Window {
         }))
     }
 
+    /// Registers a callback invoked when the window's bounds change
+    /// (for example when it is moved or resized).
+    pub fn observe_window_bounds(
+        &self,
+        mut callback: impl FnMut(&mut Window, &mut App) + 'static,
+    ) -> Subscription {
+        self.bounds_observers.insert(Box::new(move |window, cx| {
+            callback(window, cx);
+            true
+        }))
+    }
+
     /// Returns the bounds of the current window in the global coordinate space, which could span across multiple displays.
     pub fn bounds(&self) -> Bounds<Pixels> {
         self.platform_window.bounds()
