@@ -3495,6 +3495,15 @@ impl App {
         };
         self.to_async()
     }
+
+    /// Returns the bounds of the window with the given `id`, if it exists.
+    /// This can be called from event handlers where `update_window` would
+    /// borrow-conflict, since it only borrows `App` immutably.
+    pub fn window_bounds(&self, id: WindowId) -> Option<Bounds<Pixels>> {
+        self.windows
+            .get(id)
+            .and_then(|w| w.as_deref().map(|w| w.bounds()))
+    }
 }
 
 impl AppContext for App {
