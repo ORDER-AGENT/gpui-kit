@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::{
-    Disableable, Sizable, StyledExt,
+    ActiveTheme, Disableable, Sizable, StyledExt,
     checkbox::Checkbox,
     setting::{
         AnySettingField, RenderOptions,
@@ -10,7 +10,8 @@ use crate::{
     switch::Switch,
 };
 use gpui::{
-    AnyElement, App, IntoElement, ParentElement as _, SharedString, StyleRefinement, Window, div,
+    AnyElement, App, IntoElement, ParentElement as _, SharedString, StyleRefinement, Styled as _,
+    Window, div, prelude::FluentBuilder as _,
 };
 
 pub(crate) struct BoolField {
@@ -44,7 +45,9 @@ impl SettingFieldRender for BoolField {
                 Switch::new("check")
                     .accessibility_label(self.title.clone())
                     .checked(checked)
+                    .color(cx.theme().success)
                     .disabled(options.is_disabled())
+                    .when(!options.is_disabled(), |this| this.cursor_pointer())
                     .with_size(options.size())
                     .on_click(move |checked: &bool, _, cx: &mut App| {
                         set_value(*checked, cx);
