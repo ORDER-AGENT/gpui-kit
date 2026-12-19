@@ -205,3 +205,7 @@ consts = "consts"
 
 [workspace.metadata.cargo-machete]
 ignored = ["log", "anyhow", "serde"]
+
+[patch.crates-io]
+gpui = { path = "vendor/gpui" }
+gpui_platform_windows = { path = "vendor/gpui_platform_windows" }
